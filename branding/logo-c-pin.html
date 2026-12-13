@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Populator logo C: a pin made of spawns</title>
+<style>
+	html, body { margin: 0; padding: 0; background: #120c2b; }
+	body { width: 1024px; height: 1024px; overflow: hidden; }
+	svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="logo" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+	<defs>
+		<radialGradient id="bg" cx="50%" cy="40%" r="75%">
+			<stop offset="0" stop-color="#3a2a8a"/>
+			<stop offset="0.55" stop-color="#1c1450"/>
+			<stop offset="1" stop-color="#0b0722"/>
+		</radialGradient>
+		<radialGradient id="glow" cx="50%" cy="50%" r="50%">
+			<stop offset="0" stop-color="#ff9a5a" stop-opacity="0.35"/>
+			<stop offset="1" stop-color="#ff9a5a" stop-opacity="0"/>
+		</radialGradient>
+		<filter id="bloom" x="-50%" y="-50%" width="200%" height="200%">
+			<feGaussianBlur stdDeviation="5" result="b"/>
+			<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+		</filter>
+		<filter id="shadow" x="-20%" y="-20%" width="140%" height="160%">
+			<feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.6"/>
+		</filter>
+	</defs>
+
+	<rect width="1024" height="1024" fill="url(#bg)"/>
+	<ellipse cx="512" cy="390" rx="360" ry="380" fill="url(#glow)"/>
+	<!-- the ground it's dropped onto -->
+	<ellipse cx="512" cy="742" rx="150" ry="30" fill="#000" fill-opacity="0.35"/>
+	<ellipse cx="512" cy="742" rx="96" ry="18" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3"/>
+	<ellipse cx="512" cy="742" rx="180" ry="38" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="3"/>
+
+	<g id="dots" filter="url(#bloom)"></g>
+
+	<g filter="url(#shadow)">
+		<text x="512" y="900" text-anchor="middle" font-family="Bahnschrift, 'Arial Narrow', sans-serif" font-weight="700" font-stretch="condensed"
+			font-size="168" letter-spacing="6" fill="#ffffff">POPULATOR</text>
+		<text x="512" y="962" text-anchor="middle" font-family="Bahnschrift, 'Arial Narrow', sans-serif" font-weight="700" font-stretch="semi-condensed"
+			font-size="38" letter-spacing="12" fill="#ffb36b">PROPS · ENTITIES · NPCS</text>
+	</g>
+</svg>
+
+<script>
+// A map pin, drawn entirely out of little spawns: dense near the edge, with the classic hole in the head.
+const NS = "http://www.w3.org/2000/svg";
+function el( name, attrs, parent ) {
+	const e = document.createElementNS( NS, name );
+	for ( const k in attrs ) e.setAttribute( k, attrs[k] );
+	parent.appendChild( e );
+	return e;
+}
+let seed = 23;
+function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+// The pin: a circle of radius R at (CX, CY), tapering to a point at TIP.
+const CX = 512, CY = 330, R = 210, TIP = 742, HOLE = 82;
+
+function inside( x, y ) {
+	const dx = x - CX, dy = y - CY;
+	const d = Math.hypot( dx, dy );
+	if ( d < HOLE ) return false;
+	if ( d <= R ) return true;
+	// The taper: tangent lines from the tip to the circle.
+	if ( y < CY || y > TIP ) return false;
+	const t = (TIP - y) / (TIP - CY);          // 1 at the centre's height, 0 at the tip
+	const half = R * Math.sin( Math.acos( R / (TIP - CY) ) ) * t;
+	return Math.abs( dx ) <= half;
+}
+
+// Distance to the outline, roughly, so dots near the edge can be bigger and brighter.
+function edge( x, y ) {
+	let best = 1e9;
+	for ( let a = 0; a < Math.PI * 2; a += 0.05 ) {
+		const px = CX + Math.cos( a ) * R, py = CY + Math.sin( a ) * R;
+		best = Math.min( best, Math.hypot( px - x, py - y ) );
+	}
+	best = Math.min( best, Math.abs( Math.hypot( x - CX, y - CY ) - HOLE ) );
+	return best;
+}
+
+const colours = [ "#ffc83d", "#ff5a5a", "#3de0ff", "#ffffff" ];
+const dots = document.getElementById( "dots" );
+const placed = [];
+for ( let tries = 0; tries < 60000 && placed.length < 420; tries++ ) {
+	const x = CX - R - 10 + rnd() * (R * 2 + 20), y = CY - R - 10 + rnd() * (TIP - CY + R + 10);
+	if ( !inside( x, y ) ) continue;
+	const e = edge( x, y );
+	const r = e < 26 ? 8 + rnd() * 3 : 5 + rnd() * 4;
+	if ( placed.some( p => (p[0] - x) ** 2 + (p[1] - y) ** 2 < (p[2] + r + 5) ** 2 ) ) continue;
+	placed.push( [ x, y, r ] );
+	const pick = rnd();
+	const c = pick < 0.08 ? colours[3] : colours[Math.floor( rnd() * 3 )];
+	el( "circle", { cx: x.toFixed( 1 ), cy: y.toFixed( 1 ), r: r.toFixed( 1 ), fill: c }, dots );
+}
+</script>
+</body>
+</html>

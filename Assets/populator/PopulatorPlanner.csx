@@ -25,6 +25,9 @@ public sealed class PlannedLayer
 	public int Target { get; set; }
 	public int Placed { get; set; }
 	public bool Freeze { get; set; }
+
+	/// <summary>Lower spawns onto the floor if they end up hovering (the layer has no height offset).</summary>
+	public bool Settle { get; set; }
 	public string Problem { get; set; }
 
 	/// <summary>Where this layer samples: a box, or a circle around <see cref="Center"/>.</summary>
@@ -342,6 +345,7 @@ public static class PopulatorPlanner
 			stats.Name = layer.Name;
 			stats.Color = layer.Color;
 			stats.Freeze = layer.Freeze;
+			stats.Settle = layer.HeightOffset <= 0.5f;
 			plan.Layers.Add( stats );
 
 			// The layer's own area, or the preset's.

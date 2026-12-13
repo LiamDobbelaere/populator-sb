@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Populator logo options</title>
+<style>
+	html, body { margin: 0; background: #1b2028; color: #e8edf3; font-family: Bahnschrift, 'Segoe UI', sans-serif; }
+	body { width: 1100px; padding: 28px 30px 34px; box-sizing: border-box; }
+	h1 { font-size: 30px; margin: 0 0 18px; font-weight: 700; letter-spacing: 1px; }
+	h2 { font-size: 20px; margin: 26px 0 12px; font-weight: 600; color: #9fb0c3; letter-spacing: 1px; }
+	.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+	.opt img { width: 508px; height: 508px; display: block; border-radius: 6px; }
+	.label { margin-top: 8px; font-size: 22px; font-weight: 700; }
+	.label span { color: #9fb0c3; font-weight: 400; font-size: 18px; margin-left: 8px; }
+	.cards { display: flex; gap: 16px; }
+	.card { width: 244px; background: #2a3340; border-radius: 4px; overflow: hidden; }
+	.card img { width: 244px; height: 244px; display: block; }
+	.card .meta { padding: 8px 10px 10px; font-size: 16px; }
+	.card .meta div { color: #9fb0c3; font-size: 14px; margin-top: 3px; }
+</style>
+</head>
+<body>
+	<h1>Populator thumbnail options</h1>
+	<div class="grid">
+		<div class="opt"><img src="logo.png"><div class="label">A · Map tile<span>isometric tile, pins and spawned things</span></div></div>
+		<div class="opt"><img src="logo-b-heatmap.png"><div class="label">B · Heatmap<span>top-down town, density heat, a dot per spawn</span></div></div>
+		<div class="opt"><img src="logo-c-pin.png"><div class="label">C · Pin of spawns<span>one icon made of the things it places</span></div></div>
+		<div class="opt"><img src="logo-d-crowd.png"><div class="label">D · Spawning in<span>silhouettes beaming into a town at dusk</span></div></div>
+	</div>
+	<h2>AT WORKSHOP CARD SIZE</h2>
+	<div class="cards">
+		<div class="card"><img src="logo.png"><div class="meta">Populator<div>A · Map tile</div></div></div>
+		<div class="card"><img src="logo-b-heatmap.png"><div class="meta">Populator<div>B · Heatmap</div></div></div>
+		<div class="card"><img src="logo-c-pin.png"><div class="meta">Populator<div>C · Pin of spawns</div></div></div>
+		<div class="card"><img src="logo-d-crowd.png"><div class="meta">Populator<div>D · Spawning in</div></div></div>
+	</div>
+</body>
+</html>

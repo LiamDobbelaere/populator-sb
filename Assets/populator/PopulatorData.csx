@@ -348,7 +348,9 @@ public static class PopulatorStore
 		powerups.Count = 40;
 		powerups.MinSpacing = 768f;
 		powerups.MaxSlope = 25f;
-		powerups.HeightOffset = 16f;
+		// The spawner already stands things on the floor, and these pickups have no gravity, so any
+		// offset leaves them hanging in the air.
+		powerups.HeightOffset = 0f;
 		powerups.Placement = PopulatePlacement.AnyFloor;
 		powerups.Pool.Add( CreateEntry( PopulatorCatalog.MountGroupIdent( "carma2", "powerup", "" ), "All Carmageddon 2 power-ups", 1f ) );
 		preset.Layers.Add( powerups );

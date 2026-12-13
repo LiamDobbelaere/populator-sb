@@ -19,6 +19,7 @@ public sealed class PopulatorSpawnMsg
 	public float W { get; set; }
 	public string L { get; set; }
 	public bool F { get; set; }
+	public bool G { get; set; }
 }
 
 /// <summary>
@@ -404,6 +405,10 @@ public sealed class PopulatorHost : Component, ICleanupEvents
 
 			go.Tags.Add( Tag );
 
+			// The entity spawner nudges things sideways to a clear spot without dropping them back
+			// down, so a gravity-less pickup can end up hanging off a ledge. Lower it onto the floor.
+			if ( job.Spawn.G ) SettleOnFloor( go );
+
 			if ( job.Spawn.F )
 				foreach ( var body in go.GetComponentsInChildren<Rigidbody>( true ) )
 					body.MotionEnabled = false;
@@ -415,6 +420,21 @@ public sealed class PopulatorHost : Component, ICleanupEvents
 			record.Object = go;
 			job.Batch.Objects.Add( record );
 		}
+	}
+
+	/// <summary>
+	/// Moves an object straight down until its bottom rests on the floor below it.
+	/// </summary>
+	void SettleOnFloor( GameObject go )
+	{
+		var bounds = go.GetBounds();
+		var from = bounds.Center.WithZ( bounds.Mins.z + 2f );
+		var to = bounds.Center.WithZ( bounds.Mins.z - 4000f );
+		var tr = Scene.Trace.Ray( from, to ).IgnoreGameObjectHierarchy( go ).IgnoreDynamic().WithoutTags( "trigger" ).Run();
+		if ( !tr.Hit ) return;
+
+		var gap = bounds.Mins.z - tr.HitPosition.z;
+		if ( gap > 1f ) go.WorldPosition = go.WorldPosition - Vector3.Up * gap;
 	}
 
 	/// <summary>
@@ -604,6 +624,7 @@ public static class PopulatorNet
 			item.W = s.Yaw;
 			item.L = layer.Name;
 			item.F = layer.Freeze;
+			item.G = layer.Settle;
 			chunk.Add( item );
 
 			if ( chunk.Count >= ChunkSize )
