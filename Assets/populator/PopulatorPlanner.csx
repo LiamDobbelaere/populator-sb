@@ -154,6 +154,16 @@ public sealed class PopulatorPlanJob
 	public List<SceneTraceResult> Floors { get; set; } = new List<SceneTraceResult>();
 	public float Top { get; set; }
 	public float Bottom { get; set; }
+
+	/// <summary>Anything this high is the map's lid (a sealed sky or ceiling), not a floor.</summary>
+	public float Lid { get; set; }
+
+	/// <summary>The heights people actually play at, from the map's spawn points: floors far outside are pits or the void.</summary>
+	public float MinZ { get; set; }
+	public float MaxZ { get; set; }
+
+	/// <summary>Share of the area that has floor at all. Sparse maps get more attempts.</summary>
+	public float FloorRate { get; set; } = 1f;
 	public bool Ready { get; set; }
 	public bool Done { get; set; }
 	public bool Populate { get; set; }
@@ -176,7 +186,8 @@ public static class PopulatorPlanner
 
 	const float Headroom = 56f;
 
-	static readonly string[] IgnoreTags = new string[] { "trigger", "player", "npc", "ragdoll", "debris", "water", "skybox", "sky" };
+	// Clip brushes are invisible walls and lids, not floors: traces go through them to the real floor.
+	static readonly string[] IgnoreTags = new string[] { "trigger", "player", "npc", "ragdoll", "debris", "water", "skybox", "sky", "playerclip", "npcclip", "clip" };
 
 	static BBox ClearanceHull()
 	{
@@ -276,6 +287,17 @@ public static class PopulatorPlanner
 		job.WorldBounds = worldBounds;
 		job.Origin = origin;
 		job.Top = worldBounds.Maxs.z + 8f;
+		job.Lid = worldBounds.Maxs.z - 40f;
+
+		// Keep to the heights around the map's player spawns, when it has some.
+		job.MinZ = float.MinValue;
+		job.MaxZ = float.MaxValue;
+		var spawnHeights = scene.GetAllComponents<SpawnPoint>().Select( sp => sp.WorldPosition.z ).ToList();
+		if ( spawnHeights.Count > 0 )
+		{
+			job.MinZ = spawnHeights.Min() - 1024f;
+			job.MaxZ = spawnHeights.Max() + 4096f;
+		}
 		job.Bottom = worldBounds.Mins.z - 8f;
 
 		if ( preset.Area == PopulateArea.AroundMe )
@@ -293,6 +315,20 @@ public static class PopulatorPlanner
 
 		job.AllPoints = new PopulatorSpacingGrid();
 		job.AllPoints.Cell = MathF.Max( 64f, preset.LayerSeparation );
+
+		// How much of the area has floor at all? A few rooftops in a huge skybox need far more tries per placement.
+		var probe = new Random( preset.Seed + 7919 );
+		var probeFloors = new List<SceneTraceResult>();
+		var withFloor = 0;
+		for ( int i = 0; i < 160; i++ )
+		{
+			var px = plan.Area.Mins.x + probe.NextSingle() * plan.Area.Size.x;
+			var py = plan.Area.Mins.y + probe.NextSingle() * plan.Area.Size.y;
+			probeFloors.Clear();
+			FindFloors( job, px, py, false, probeFloors );
+			if ( probeFloors.Count > 0 ) withFloor++;
+		}
+		job.FloorRate = Math.Max( 0.03f, withFloor / 160f );
 
 		job.PrepareTask = PrepareAsync( job );
 		return job;
@@ -416,7 +452,7 @@ public static class PopulatorPlanner
 			if ( layer.Mode == PopulateAmountMode.Count )
 			{
 				lj.Target = Math.Max( 0, layer.Count );
-				lj.Attempts = lj.Target * 40 + 200;
+				lj.Attempts = (int)Math.Min( 40000f, (lj.Target * 40 + 200) / job.FloorRate );
 				stats.Target = lj.Target;
 			}
 			else
@@ -495,7 +531,7 @@ public static class PopulatorPlanner
 
 				var floors = job.Floors;
 				floors.Clear();
-				traces += FindFloors( job.Scene, x, y, job.Top, job.Bottom, lj.TopOnly, floors );
+				traces += FindFloors( job, x, y, lj.TopOnly, floors );
 
 				if ( floors.Count == 0 ) continue;
 
@@ -559,9 +595,11 @@ public static class PopulatorPlanner
 	/// <summary>
 	/// Traces down a column and collects the floors in it that have room to stand on. Returns the number of traces.
 	/// </summary>
-	static int FindFloors( Scene scene, float x, float y, float top, float bottom, bool topOnly, List<SceneTraceResult> floors )
+	static int FindFloors( PopulatorPlanJob job, float x, float y, bool topOnly, List<SceneTraceResult> floors )
 	{
-		var z = top;
+		var scene = job.Scene;
+		var bottom = job.Bottom;
+		var z = job.Top;
 		var traces = 0;
 
 		for ( int i = 0; i < 16; i++ )
@@ -584,7 +622,17 @@ public static class PopulatorPlanner
 
 			var hit = tr.HitPosition;
 
-			if ( tr.Normal.z > 0.1f && !IsSky( tr ) )
+			// The lid over a sealed map: look under it, and don't count it as the top surface.
+			if ( hit.z > job.Lid )
+			{
+				z = hit.z - 8f;
+				continue;
+			}
+
+			// Everything from here down is below where anyone plays (a death pit, the void).
+			if ( hit.z < job.MinZ ) break;
+
+			if ( tr.Normal.z > 0.1f && !IsSky( tr ) && hit.z <= job.MaxZ )
 			{
 				// A floor right under a ceiling isn't somewhere to stand.
 				var upFrom = hit + Vector3.Up * 2f;

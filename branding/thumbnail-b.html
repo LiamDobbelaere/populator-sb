@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Populator thumbnail</title>
+<style>
+	html, body { margin: 0; padding: 0; }
+	body { width: 1024px; height: 1024px; overflow: hidden; position: relative; font-family: Bahnschrift, 'Arial Narrow', sans-serif; }
+	img { position: absolute; left: 0; top: 0; width: 1024px; height: 1024px; }
+	svg { position: absolute; left: 0; top: 0; }
+	/* No bar: the first design's text straight over the shot, on a darkened sky. */
+	.bar {
+		position: absolute; left: 0; right: 0; top: 0; height: 330px;
+		background: linear-gradient( rgba( 5, 12, 22, 0.78 ), rgba( 5, 12, 22, 0.45 ) 65%, rgba( 5, 12, 22, 0 ) );
+	}
+	.title {
+		position: absolute; left: 0; right: 0; top: 16px; text-align: center;
+		font-size: 180px; font-weight: 700; font-stretch: condensed; letter-spacing: 6px;
+		background: linear-gradient( #ffffff, #cfefff ); -webkit-background-clip: text; background-clip: text; color: transparent;
+		filter: drop-shadow( 0 6px 8px rgba( 0, 0, 0, 0.55 ) );
+	}
+	/* The tagline sits on a solid s&box-blue pill, so it reads over any part of the shot. */
+	.tagline {
+		position: absolute; left: 0; right: 0; top: 202px; text-align: center;
+	}
+	.tagline span {
+		display: inline-block; padding: 12px 23px 6px 29px; /* centres the capitals (not the comma) and makes up for the 8px of letter-spacing after the last letter */ border-radius: 10px; background: #3273EB;
+		font-size: 42px; font-weight: 700; font-stretch: semi-condensed; letter-spacing: 8px; color: #ffffff;
+		box-shadow: 0 5px 0 rgba( 0, 0, 0, 0.3 );
+	}
+</style>
+</head>
+<body>
+	<img src="shots/c-low-frozen.png">
+	<svg id="marks" width="1024" height="1024" viewBox="0 0 1024 1024"></svg>
+	<div class="bar"></div>
+	<div class="title">POPULATOR</div>
+	<div class="tagline"><span>PROPS, ENTITIES &amp; NPCS</span></div>
+
+<script src="markers.js"></script>
+<script>
+// A flat down-arrow over every spawn: solid over what has spawned, hollow over spots still to fill.
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById( "marks" );
+const colour = { pu: "#ffc83d", ped: "#ff5a5a" };
+function el( name, attrs ) { const e = document.createElementNS( NS, name ); for ( const k in attrs ) e.setAttribute( k, attrs[k] ); svg.appendChild( e ); return e; }
+
+// Far ones first, so nearer arrows overlap them.
+const marks = MARKERS.map( m => ( { x: m.x / 2, y: m.y / 2, h: m.h / 2, s: m.s / 2, k: m.k, sp: m.sp } ) ).sort( ( a, b ) => a.s - b.s );
+
+for ( const m of marks ) {
+	const c = colour[m.k];
+	const size = Math.max( 15, Math.min( 46, 36 * m.s * 1.6 ) );   // arrow width in pixels, bigger when closer
+	const gap = Math.max( 6, size * 0.35 );
+	const tip = m.y - m.h - gap;                                 // just above the thing (or the empty spot)
+	const w = size, head = size * 0.62, stem = size * 0.9, sw = size * 0.38;
+
+	// a ring on the ground where it goes
+	el( "ellipse", { cx: m.x, cy: m.y, rx: size * 0.75, ry: size * 0.26, fill: "none", stroke: c, "stroke-width": Math.max( 2, size * 0.09 ),
+		"stroke-dasharray": m.sp ? "none" : `${size * 0.22} ${size * 0.16}`, opacity: 0.95 } );
+
+	const pts = [
+		[ m.x, tip ], [ m.x + w / 2, tip - head ], [ m.x + sw / 2, tip - head ], [ m.x + sw / 2, tip - head - stem ],
+		[ m.x - sw / 2, tip - head - stem ], [ m.x - sw / 2, tip - head ], [ m.x - w / 2, tip - head ],
+	].map( p => p[0].toFixed( 1 ) + "," + p[1].toFixed( 1 ) ).join( " " );
+
+	el( "polygon", { points: pts, fill: m.sp ? c : "rgba(20,20,20,0.35)", stroke: m.sp ? "#1c1c1c" : c,
+		"stroke-width": Math.max( 2, size * 0.1 ), "stroke-linejoin": "round" } );
+}
+</script>
+</body>
+</html>
