@@ -21,3 +21,6 @@ code/Properties/*
 
 # Exported / standalone games
 Exports/
+
+# Raw in-game screenshots for the thumbnails: kept on disk, too big for the repo
+branding/shots/
